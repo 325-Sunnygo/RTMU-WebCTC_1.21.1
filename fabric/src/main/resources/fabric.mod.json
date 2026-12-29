@@ -13,6 +13,7 @@
   },
   "depends": {
     "fabricloader": ">=0.16",
+    "fabric-api": "*",
     "minecraft": "1.21.1",
     "java": ">=21",
     "realtrainmodunofficial": "*"

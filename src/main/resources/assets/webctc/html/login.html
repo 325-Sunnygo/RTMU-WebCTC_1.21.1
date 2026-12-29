@@ -1,15 +1,10 @@
 <!doctype html>
-<!--
-  本家 WebCTC Account ページ (front/pages/Account.kt) の移植。
-  サービス一覧 (serviceList) は本家の名前・説明文をそのまま使用。
-  本家の認証 (Minecraft ログイン + パスキー) は RTMU 版ではローカル利用前提のため
-  省略しており、アカウント情報はプレースホルダ表示。
--->
+<!-- 本家 WebCTC Login ページ (front/pages/Login.kt) の移植。 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WebCTC - Account</title>
+<title>WebCTC - Login</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
@@ -21,13 +16,8 @@
   .wrap{max-width:900px;margin:24px auto;padding:0 16px;display:flex;flex-direction:column;gap:24px}
   .card{background:white;border-radius:4px;padding:16px;box-shadow:0 2px 1px -1px rgba(0,0,0,.2),0 1px 3px 0 rgba(0,0,0,.12)}
   h1{font-size:1.6em;margin:8px 0}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-  .service{border:1px solid rgba(0,0,0,.12);border-radius:8px;padding:16px;cursor:pointer;transition:box-shadow .15s}
-  .service:hover{box-shadow:0 3px 8px rgba(0,0,0,.2)}
-  .service b{font-size:16px}
-  .service p{font-size:13px;color:#555}
-  .accountinfo{display:flex;align-items:center;gap:24px}
-  .avatar{width:5rem;height:5rem;background:#ddd;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:40px}
+  .btn{background:#1976d2;color:white;border:none;border-radius:4px;padding:8px 16px;font-size:14px;cursor:pointer;width:100%}
+  .btn:disabled{background:#bbb;cursor:default}
 </style>
 </head>
 <body>
@@ -40,56 +30,52 @@
 </header>
 <div class="wrap">
   <div class="card">
-    <h1>アカウント情報</h1>
-    <div class="accountinfo" id="accountinfo">
-      <div class="avatar" id="avatar"><svg viewBox="0 0 24 24" width="48" height="48" fill="#888"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
-      <div id="accounttext">
-        <p>読み込み中…</p>
-      </div>
-    </div>
-  </div>
-  <div class="card">
-    <h1>サービス</h1>
-    <div class="grid" id="services"></div>
+    <h1>WebCTCログイン</h1>
+    <p>WebCTCでは、事前に登録したPasskeyでログインをすることができます。Passkeyを登録していない場合、サーバー内で <code>/webctc auth</code> を実行し表示されたURLにアクセスしてください。</p>
+    <button class="btn" id="login">Passkeyでログイン</button>
+    <p id="error" style="color:#d32f2f"></p>
   </div>
 </div>
 <script>
 "use strict";
-//本家 Account.kt の serviceList (名前・説明文そのまま)
-const serviceList = [
-  { name: "MapViewer", description: "サーバ全体の線路や在線、信号などを簡易地図で俯瞰して見ることができます", path: "/" },
-  { name: "RailGroup Manager", description: "レールをグループとして組み、在線をRSブロック/ガラスブロックでMinecraft内に設置する機構や、信号の制御を組上げることができます", path: "/p/railgroup" },
-  { name: "WayPoint Editor", description: "WayPointを編集することができます", path: "/p/waypoint" },
-  { name: "TeCon Editor", description: "連動盤を閲覧・編集することができます", path: "/p/tecons" },
-];
-const grid = document.getElementById('services');
-for (const s of serviceList){
-  const div = document.createElement('div');
-  div.className = 'service';
-  div.innerHTML = `<b>${s.name}</b><p>${s.description}</p>`;
-  div.onclick = () => location.href = s.path;
-  grid.appendChild(div);
+const button = document.getElementById('login');
+const error = document.getElementById('error');
+if (location.search === '?failed') {
+  error.textContent = 'ログインURLが無効か、使用済みです。もう一度 /webctc auth を実行してください。';
+}
+if (!window.PublicKeyCredential) {
+  button.disabled = true;
+  button.textContent = 'この接続では Passkey を使えません (https か localhost が必要)';
 }
 
-//アカウント連携 (本家 Account.kt: /auth/profile → MCID/UUID + mc-heads アバター)
-(async function loadProfile(){
-  const text = document.getElementById('accounttext');
-  const avatar = document.getElementById('avatar');
+//Passkey (本家 Login.kt / Account.kt)
+const fromB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const toB64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function post(path, body){
+  const res = await fetch('/auth/webauthn/' + path, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined });
+  if (!res.ok) throw new Error(path + ' ' + res.status);
+  return res.json();
+}
+button.onclick = async () => {
+  error.textContent = '';
   try {
-    const res = await fetch('/auth/profile');
-    if (!res.ok) throw new Error('unauthorized');
-    const profile = await res.json();
-    avatar.innerHTML = `<img src="https://mc-heads.net/avatar/${profile.uuid}" style="width:5rem;height:5rem" onerror="this.style.display='none'">`;
-    text.innerHTML = `
-      <p>MCID: <b>${profile.id}</b></p>
-      <p>UUID: <span style="font-family:monospace;font-size:12px">${profile.uuid}</span></p>
-      <p><a href="/auth/logout">ログアウト</a></p>`;
+    const options = await post('auth-challenge');
+    options.challenge = fromB64(options.challenge);
+    const credential = await navigator.credentials.get({ publicKey: options });
+    const r = credential.response;
+    await post('authenticate', {
+      id: credential.id,
+      authenticatorData: toB64(r.authenticatorData),
+      clientDataJSON: toB64(r.clientDataJSON),
+      signature: toB64(r.signature),
+      userHandle: r.userHandle ? toB64(r.userHandle) : null,
+    });
+    location.href = '/p/account';
   } catch (e) {
-    text.innerHTML = `
-      <p><b>未ログイン</b></p>
-      <p>ゲーム内で <code>/webctc auth</code> を実行し、チャットに表示された URL を開くとアカウント連携できます。</p>`;
+    console.error(e);
+    error.textContent = 'ログインに失敗しました。';
   }
-})();
+};
 </script>
 </body>
 </html>
