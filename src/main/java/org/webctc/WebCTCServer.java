@@ -294,14 +294,16 @@ public final class WebCTCServer {
                 .filter(com.portofino.realtrainmodunofficial.blockentity.InstalledObjectBlockEntity::isSignal)
                 .map(signal -> {
                     var pos = signal.getBlockPos();
-                    int rotation = Math.floorMod(Math.round(signal.getYaw()), 360);
+                    // 本家 SignalData: rotation は灯器の向き、blockDirection は取り付けた面 (0-3)
+                    float rotation = (signal.getSignalBodyYaw() % 360.0F + 360.0F) % 360.0F;
+                    int blockDirection = Math.floorMod(Math.round(signal.getYaw() / 90.0F), 4);
                     return "{\"pos\":{\"x\":" + pos.getX()
                         + ",\"y\":" + pos.getY()
                         + ",\"z\":" + pos.getZ() + "}"
                         + ",\"rotation\":" + rotation
                         + ",\"signalLevel\":" + Math.max(0, signal.getSignal())
-                        + ",\"blockDirection\":0"
-                        + ",\"modelName\":\"\""
+                        + ",\"blockDirection\":" + blockDirection
+                        + ",\"modelName\":\"" + escape(signal.getModelName()) + "\""
                         + ",\"channel\":" + signal.getSignalChannel()
                         + "}";
                 })
