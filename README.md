@@ -94,12 +94,13 @@ Install [RealTrainModUnofficial](https://github.com/325-Sunnygo/RealTrainModUnof
 
 ## 開発 / Development
 
-[RTMU本体のリポジトリ](https://github.com/325-Sunnygo/RealTrainModUnofficial)のサブプロジェクト `webctc` としてビルドします。Java 21が必要です。<br>
-Built as the `webctc` subproject of the [RealTrainModUnofficial repository](https://github.com/325-Sunnygo/RealTrainModUnofficial). Java 21 is required.
+[RTMU本体のリポジトリ](https://github.com/325-Sunnygo/RealTrainModUnofficial)の直下に、`webctc` という名前で置いてビルドします。Java 21が必要です。<br>
+Clone this repository into the [RealTrainModUnofficial repository](https://github.com/325-Sunnygo/RealTrainModUnofficial) as `webctc` and build it there. Java 21 is required.
 
 ```sh
 git clone https://github.com/325-Sunnygo/RealTrainModUnofficial.git
 cd RealTrainModUnofficial
+git clone https://github.com/325-Sunnygo/RTMU-WebCTC_1.21.1.git webctc
 ./gradlew :webctc:assemble                 # NeoForge
 (cd fabric && ./gradlew :webctc:assemble)  # Fabric
 ```

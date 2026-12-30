@@ -5,7 +5,7 @@ plugins {
     id 'java-library'
 }
 
-version = webctc_version
+version = '1.1.0'
 group = 'org.webctc'
 
 base {
