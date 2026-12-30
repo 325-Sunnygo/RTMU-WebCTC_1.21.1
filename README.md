@@ -1,44 +1,115 @@
 # RTMU-WebCTC_1.21.1
 
-WebCTC の 1.21.1 移植バージョン。**NeoForge / Fabric 両対応**。
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62b47a)](https://www.minecraft.net/)
+[![RTMUnofficial](https://img.shields.io/badge/RTMUnofficial-1.1.0%EF%BD%9E-ffb6ca)](https://github.com/325-Sunnygo/RealTrainModUnofficial)
+[![NeoForge](https://img.shields.io/badge/NeoForge-21.1%EF%BD%9E-e07a2e)](https://neoforged.net/)
+[![Fabric](https://img.shields.io/badge/Fabric-0.16.14%EF%BD%9E-c6a97a)](https://fabricmc.net/)
+[![Release](https://img.shields.io/github/v/release/325-Sunnygo/RTMU-WebCTC_1.21.1?label=Release&color=2ea44f)](https://github.com/325-Sunnygo/RTMU-WebCTC_1.21.1/releases/latest)
 
-このmodは Claude Code、Codex を使用して制作しています。
+## 概要 / About
 
-## 導入
+ブラウザから列車や信号の状態を確認し、操作できるmodです。<br>
+WebCTCの1.21.1移植版で、RealTrainModUnofficialの追加modです。<br>
+<br>
+Lets you monitor and control trains and signals from your browser.<br>
+This is a port of WebCTC to 1.21.1 and an add-on for RealTrainModUnofficial.<br>
+<br>
+このmodは Claude Code、Codex を使用して制作しています。<br>
+This mod was made using Claude Code and Codex.
 
-[RTMU 本体](https://github.com/325-Sunnygo/RealTrainModUnofficial) **1.1.0 以降**が必要です。
-使っているローダーに合う `.jar` を、本体と同じ `mods` フォルダへ入れてください。
+## 注意事項 / Notice
 
-- NeoForge: `RTMU-WebCTC_1.21.1-neoforge-x.x.x.jar`
-- Fabric: `RTMU-WebCTC_1.21.1-fabric-x.x.x.jar` ([Fabric API](https://modrinth.com/mod/fabric-api) も必要)
+導入や更新の前に、**必ずワールドデータのバックアップを取ってください**。<br>
+このmodの使用によって生じた損害や損失について、作者は一切責任を負いません。<br>
+<br>
+**Make sure to back up your world data** before installing or updating this mod.<br>
+The author is not responsible for any damage or loss caused by using this mod.
 
-## 使い方
+## ダウンロード / Download
 
-ワールドかサーバーを起動すると、ブラウザで <http://localhost:8080/> を開けます。
-ポートと、表示する URL は `config/webctc.cfg` で変えられます。
+- [最新リリース / Latest Release](https://github.com/325-Sunnygo/RTMU-WebCTC_1.21.1/releases/latest)
+- [RTMU本体 / RealTrainModUnofficial](https://github.com/325-Sunnygo/RealTrainModUnofficial/releases/latest) (必須 / Required)
 
-地図と在線は誰でも見られます。次のページと操作には**ログイン**が必要です。
+## 機能 / Features
 
-- アカウント、レールグループ、ウェイポイント、連動盤 (TeCon)
-- 列車、信号、連動盤の操作
+### ● 路線図
 
-### ログイン
+線路、信号、列車の位置を地図に表示します<br>
+Shows tracks, signals and train positions on a map.
 
-1. ゲーム内で `/webctc auth` を実行します。
-2. チャットに出た URL をクリックします (1 回だけ、10 分以内に使えます)。
+### ● ウェイポイント
 
-ログインは 6 時間有効です。サーバーを止めるとログアウトされます。
+駅などの名前を地図に登録します<br>
+Registers names such as stations on the map.
 
-アカウントページで **Passkey** を登録すると、次からはコマンドなしでログインできます。
-Passkey はブラウザの仕様で、`https` か `localhost` で開いたときだけ使えます。
+ゲーム内では `/webctc waypoint create <ID> <表示名>` と `/webctc waypoint delete <ID>` で操作できます。
 
-## ビルド
+### ● レールグループ
 
-[RTMU 本体のリポジトリ](https://github.com/325-Sunnygo/RealTrainModUnofficial)のサブプロジェクト (`webctc`) としてビルドします。
+線路をまとめて、信号をまとめて扱います<br>
+Groups rails so that their signals can be handled together.
 
-## Credits
+`/railgroup setsignal <uuid> <0～7>` で信号を設定できます。
 
-All original design and code © the WebCTC authors (**Kaiz_JP**, **masa0300**).
-This port preserves the original **AGPL-3.0** license and author attribution.
+### ● 連動盤 (TeCon)
 
-1.21.1 への移植: 325-Sunnygo
+ブラウザ上に連動盤を作って操作します<br>
+Create and operate an interlocking panel in your browser.
+
+## 使い方 / How to use
+
+ワールドかサーバーを起動すると、ブラウザで <http://localhost:8080/> を開けます。<br>
+Start a world or server, then open <http://localhost:8080/> in your browser.
+
+地図と在線は誰でも見られます。ほかのページと操作には **ログイン** が必要です。<br>
+Anyone can view the map and train positions. The other pages and all controls require **logging in**.
+
+1. ゲーム内で `/webctc auth` を実行します / Run `/webctc auth` in the game
+2. チャットに出たURLをクリックします (1回だけ、10分以内) / Click the URL shown in chat (once, within 10 minutes)
+
+ログインは6時間有効で、サーバーを止めるとログアウトされます。<br>
+A login lasts 6 hours and ends when the server stops.
+
+アカウントページで **Passkey** を登録すると、次からはコマンドなしでログインできます。Passkeyは `https` か `localhost` で開いたときだけ使えます。<br>
+Register a **Passkey** on the account page to log in without the command next time. Passkeys only work over `https` or on `localhost`.
+
+### 設定 / Config
+
+`config/webctc.cfg` で変更します。
+
+- `port number` : WebCTCが使うポート / Port used by WebCTC (`8080`)
+- `access url` : ゲーム内で表示するURL / URL shown in the game
+- `access port` : 表示するポート。0なら `port number` と同じ / Port shown in the URL. 0 means the same as `port number`
+
+## 導入方法 / How to install
+
+[RTMU本体](https://github.com/325-Sunnygo/RealTrainModUnofficial) **1.1.0以降**を導入した状態で、使うローダーに合う `.jar` を同じ `mods` フォルダに入れます。<br>
+Install [RealTrainModUnofficial](https://github.com/325-Sunnygo/RealTrainModUnofficial) **1.1.0 or later** first, then put the `.jar` for your loader into the same `mods` folder.
+
+- NeoForge : `RTMU-WebCTC_1.21.1-neoforge-x.x.x.jar`
+- Fabric : `RTMU-WebCTC_1.21.1-fabric-x.x.x.jar` ※1
+
+※1:[Fabric API](https://modrinth.com/mod/fabric-api) も必要です。<br>
+[Fabric API](https://modrinth.com/mod/fabric-api) is also required.
+
+## 開発 / Development
+
+[RTMU本体のリポジトリ](https://github.com/325-Sunnygo/RealTrainModUnofficial)のサブプロジェクト `webctc` としてビルドします。Java 21が必要です。<br>
+Built as the `webctc` subproject of the [RealTrainModUnofficial repository](https://github.com/325-Sunnygo/RealTrainModUnofficial). Java 21 is required.
+
+```sh
+git clone https://github.com/325-Sunnygo/RealTrainModUnofficial.git
+cd RealTrainModUnofficial
+./gradlew :webctc:assemble                 # NeoForge
+(cd fabric && ./gradlew :webctc:assemble)  # Fabric
+```
+
+## クレジット / Credits
+
+- WebCTC : Kaiz_JP, masa0300
+- 1.21.1への移植 / Port to 1.21.1 : [325-Sunnygo](https://github.com/325-Sunnygo)
+
+## License
+
+原作のライセンスと著作者表示を引き継いでいます。<br>
+This port keeps the original **AGPL-3.0** license and author attribution. See [LICENSE](LICENSE) for details.
