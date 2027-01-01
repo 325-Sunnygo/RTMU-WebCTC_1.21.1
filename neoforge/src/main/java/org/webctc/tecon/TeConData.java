@@ -21,8 +21,8 @@ public final class TeConData {
 
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
 
-    /** uuid → TeCon (JsonObject: uuid/name/parts)。 */
-    public static final Map<String, JsonObject> teConList = new LinkedHashMap<>();
+    /** uuid → TeCon (JsonObject: uuid/name/parts)。書き換えと列挙はサーバーのスレッド、get は通信のスレッドからも */
+    public static final Map<String, JsonObject> teConList = java.util.Collections.synchronizedMap(new LinkedHashMap<>());
 
     private static MinecraftServer server;
 
@@ -76,27 +76,7 @@ public final class TeConData {
         return teCon;
     }
 
-    /** 本家 updateBy — name と parts のみ更新。 */
-    public static void updateBy(JsonObject teCon, JsonObject updated) {
-        if (updated.has("name")) {
-            teCon.addProperty("name", updated.get("name").getAsString());
-        }
-        if (updated.has("parts") && updated.get("parts").isJsonArray()) {
-            teCon.add("parts", updated.get("parts"));
-        }
-    }
-
     public static boolean delete(String uuid) {
         return teConList.remove(uuid) != null;
-    }
-
-    public static String listJson() {
-        JsonArray array = new JsonArray();
-        teConList.values().forEach(array::add);
-        return GSON.toJson(array);
-    }
-
-    public static String toJson(JsonObject teCon) {
-        return GSON.toJson(teCon);
     }
 }

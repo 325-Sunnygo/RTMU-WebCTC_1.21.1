@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.webctc.legacy.LegacyApi;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -110,7 +111,7 @@ public final class Positions {
         if (existing != null) {
             return existing;
         }
-        if (!prepare(key.playerTool.player, key.playerTool.tool)) {
+        if (!prepare(key.playerTool.player, key.playerTool.tool, true)) {
             return null;
         }
         Selection selection = new Selection();
@@ -158,18 +159,16 @@ public final class Positions {
         clickTarget.clear();
     }
 
-    /** 道具を持っていなければ渡して、使い方を知らせる */
-    private static boolean prepare(UUID id, Tool tool) {
+    /** 道具を渡して、使い方を知らせる。reuse: もう持っていれば渡さない (旧 API は毎回渡す)。その人がいなければ false */
+    public static boolean prepare(UUID id, Tool tool, boolean reuse) {
         ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(id);
         if (player == null) {
             return false;
         }
         ItemStack wanted = tool.stack();
-        boolean has = false;
-        for (ItemStack stack : player.getInventory().items) {
-            has |= ItemStack.isSameItemSameComponents(stack, wanted);
-        }
-        if (!has) {
+        var items = player.getInventory().items;
+        if (!(reuse ? items.stream().anyMatch(stack -> ItemStack.isSameItemSameComponents(stack, wanted))
+            : items.stream().allMatch(stack -> ItemStack.isSameItemSameComponents(stack, wanted)))) {
             player.getInventory().add(wanted);
         }
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -178,13 +177,17 @@ public final class Positions {
         return true;
     }
 
-    /** ゲームの中で道具を使ってブロックをクリックした */
+    /** ゲームの中で道具を使ってブロックをクリックした。画面へ届いた時だけ本人に知らせる */
     public static void clicked(ServerPlayer player, Tool tool, WorldStates.Pos position) {
-        if (publish(player.getUUID(), tool, position)) {
+        Runnable notify = () -> {
             player.sendSystemMessage(Component.literal(LOGO + " " + ChatFormatting.WHITE
                 + "PosInt(x=" + position.x() + ", y=" + position.y() + ", z=" + position.z() + ") was sent to web client."));
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS,
                 0.5F, 0.4F / (player.getRandom().nextFloat() * 0.4F + 0.8F));
+        };
+        boolean sent = publish(player.getUUID(), tool, position);
+        if (!LegacyApi.position(player.getUUID(), tool, position, () -> player.getServer().execute(notify)) && sent) {
+            notify.run();
         }
     }
 }

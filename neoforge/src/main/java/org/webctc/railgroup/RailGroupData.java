@@ -194,26 +194,6 @@ public final class RailGroupData {
         data.set("railgroupfolders", GSON.toJson(folderList));
     }
 
-    public static String railGroupsJson() {
-        return GSON.toJson(railGroupList);
-    }
-
-    public static String foldersJson() {
-        return GSON.toJson(folderList);
-    }
-
-    public static String toJson(Object o) {
-        return GSON.toJson(o);
-    }
-
-    public static RailGroup parseRailGroup(String json) {
-        return GSON.fromJson(json, RailGroup.class);
-    }
-
-    public static RailGroupFolder parseFolder(String json) {
-        return GSON.fromJson(json, RailGroupFolder.class);
-    }
-
     public static RailGroup findRailGroup(String uuid) {
         for (RailGroup railGroup : railGroupList) {
             if (railGroup.uuid.equals(uuid)) {
@@ -302,34 +282,6 @@ public final class RailGroupData {
                 net.minecraft.world.level.entity.EntityTypeTest.forClass(EntityTrainBase.class),
                 e -> true));
     }
-
-    /** 本家 RailGroupState を JSON で返す。 */
-    public static String stateJson(List<String> uuids) {
-        StringBuilder out = new StringBuilder("[");
-        boolean first = true;
-        for (String uuid : uuids) {
-            RailGroup rg = findRailGroup(uuid);
-            if (rg == null) {
-                continue;
-            }
-            boolean trainOnRail = isTrainOnRail(rg);
-            String trainName = trainOnRail ? getTrainName(rg) : null;
-            if (!first) {
-                out.append(',');
-            }
-            first = false;
-            out.append("{\"uuid\":\"").append(rg.uuid).append('"')
-                    .append(",\"locked\":").append(isLocked(rg.uuid))
-                    .append(",\"reserved\":").append(isReserved(rg.uuid))
-                    .append(",\"trainOnRail\":").append(trainOnRail)
-                    .append(",\"trainName\":")
-                    .append(trainName == null ? "null" : GSON.toJson(trainName))
-                    .append('}');
-        }
-        return out.append(']').toString();
-    }
-
-    //------------------------------------------------------------ 予約 / ロック (本家ロジック)
 
     public static boolean hasReleaseFlag(String uuid) {
         Lock lock = lockList.get(uuid);

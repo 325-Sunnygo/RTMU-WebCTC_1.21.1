@@ -13,14 +13,14 @@ import java.util.List;
 import java.util.Map;
 
 /** JSON と、Map・List・数・文字列の行き来 */
-final class Json {
+public final class Json {
     private static final Gson GSON = new GsonBuilder().serializeNulls().disableHtmlEscaping().create();
 
     private Json() {
     }
 
     /** 名前, 値, 名前, 値 … の順。値は null でもよい */
-    static Map<String, Object> map(Object... pairs) {
+    public static Map<String, Object> map(Object... pairs) {
         Map<String, Object> out = new LinkedHashMap<>();
         for (int i = 0; i < pairs.length; i += 2) {
             out.put((String) pairs[i], pairs[i + 1]);
@@ -29,7 +29,7 @@ final class Json {
     }
 
     /** 整数は Long、小数は Double にする */
-    static Object plain(JsonElement json) {
+    public static Object plain(JsonElement json) {
         if (json == null || json.isJsonNull()) {
             return null;
         }
@@ -54,37 +54,37 @@ final class Json {
         return value.getAsString();
     }
 
-    static Object plain(Object bean) {
+    public static Object plain(Object bean) {
         return plain(GSON.toJsonTree(bean));
     }
 
-    static JsonElement tree(Object value) {
+    public static JsonElement tree(Object value) {
         return GSON.toJsonTree(value);
     }
 
-    static <T> T bean(Object value, Class<T> type) {
+    public static <T> T bean(Object value, Class<T> type) {
         return GSON.fromJson(GSON.toJsonTree(value), type);
     }
 
-    static String write(Object value) {
+    public static String write(Object value) {
         return GSON.toJson(value);
     }
 
     @SuppressWarnings("unchecked")
-    static Map<String, Object> object(Object value) {
+    public static Map<String, Object> object(Object value) {
         return value instanceof Map<?, ?> map ? (Map<String, Object>) map : null;
     }
 
     @SuppressWarnings("unchecked")
-    static List<Object> list(Object value) {
+    public static List<Object> list(Object value) {
         return value instanceof List<?> list ? (List<Object>) list : List.of();
     }
 
-    static int number(Object value, int fallback) {
+    public static int number(Object value, int fallback) {
         return value instanceof Number number ? number.intValue() : fallback;
     }
 
-    static String text(Object value) {
+    public static String text(Object value) {
         return value == null ? null : String.valueOf(value);
     }
 }

@@ -2,18 +2,29 @@ package org.webctc;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/** ワールドに保存する物。どれも JSON の配列 */
 public class WebCTCSavedData extends SavedData {
     private static final String DATA_NAME = "rtmu_webctc";
+    /** 名前 → NBT の名前 */
+    private static final Map<String, String> TAGS = Map.of("waypoints", "Waypoints", "railgroups", "Railgroups",
+        "railgroupfolders", "RailgroupFolders", "tecons", "Tecons", "credentials", "Credentials", "rails", "Rails", "signals", "Signals");
+    /** NBT の文字列は 65535 バイトまでなので、この文字数ごとに分けて書く */
+    private static final int PIECE = 20000;
 
-    private String waypointsJson = "[]";
-    private String railgroupsJson = "[]";
-    private String railgroupFoldersJson = "[]";
-    private String teconsJson = "[]";
-    private String credentialsJson = "[]";
+    private final Map<String, String> values = new HashMap<>();
+    /** 保存する時に作る物 (大きいので、変わるたびには作らない) */
+    private final Map<String, Supplier<String>> later = new HashMap<>();
 
     public static WebCTCSavedData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -24,48 +35,51 @@ public class WebCTCSavedData extends SavedData {
 
     private static WebCTCSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         WebCTCSavedData data = new WebCTCSavedData();
-        data.waypointsJson = safeArray(tag.getString("Waypoints"));
-        data.railgroupsJson = safeArray(tag.getString("Railgroups"));
-        data.railgroupFoldersJson = safeArray(tag.getString("RailgroupFolders"));
-        data.teconsJson = safeArray(tag.getString("Tecons"));
-        data.credentialsJson = safeArray(tag.getString("Credentials"));
+        TAGS.forEach((name, key) -> {
+            String json;
+            if (tag.contains(key, Tag.TAG_LIST)) {
+                StringBuilder joined = new StringBuilder();
+                tag.getList(key, Tag.TAG_STRING).forEach(piece -> joined.append(piece.getAsString()));
+                json = joined.toString();
+            } else {
+                // 前の版は 1 つの文字列
+                json = tag.getString(key);
+            }
+            data.values.put(name, safeArray(json));
+        });
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putString("Waypoints", waypointsJson);
-        tag.putString("Railgroups", railgroupsJson);
-        tag.putString("RailgroupFolders", railgroupFoldersJson);
-        tag.putString("Tecons", teconsJson);
-        tag.putString("Credentials", credentialsJson);
+        this.later.forEach((name, json) -> this.values.put(name, safeArray(json.get())));
+        this.later.clear();
+        TAGS.forEach((name, key) -> {
+            String json = this.get(name);
+            ListTag pieces = new ListTag();
+            for (int i = 0; i < json.length(); i += PIECE) {
+                pieces.add(StringTag.valueOf(json.substring(i, Math.min(json.length(), i + PIECE))));
+            }
+            tag.put(key, pieces);
+        });
         return tag;
     }
 
     public String get(String name) {
-        return switch (name) {
-            case "waypoints" -> waypointsJson;
-            case "railgroups" -> railgroupsJson;
-            case "railgroupfolders" -> railgroupFoldersJson;
-            case "tecons" -> teconsJson;
-            case "credentials" -> credentialsJson;
-            default -> "[]";
-        };
+        return this.values.getOrDefault(name, "[]");
     }
 
     public void set(String name, String json) {
-        String safe = safeArray(json);
-        switch (name) {
-            case "waypoints" -> waypointsJson = safe;
-            case "railgroups" -> railgroupsJson = safe;
-            case "railgroupfolders" -> railgroupFoldersJson = safe;
-            case "tecons" -> teconsJson = safe;
-            case "credentials" -> credentialsJson = safe;
-            default -> {
-                return;
-            }
+        if (TAGS.containsKey(name)) {
+            this.values.put(name, safeArray(json));
+            this.setDirty();
         }
-        setDirty();
+    }
+
+    /** 次に保存する時に json を呼んで書く */
+    public void setLater(String name, Supplier<String> json) {
+        this.later.put(name, json);
+        this.setDirty();
     }
 
     private static String safeArray(String json) {

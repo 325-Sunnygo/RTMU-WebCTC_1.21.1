@@ -1,9 +1,6 @@
 package org.webctc;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.ChatFormatting;
@@ -25,8 +22,6 @@ import org.webctc.railgroup.RailGroupData;
  * /railgroup setsignal &lt;UUID&gt; &lt;SignalLevel&gt; — RailGroup 配下レールの信号設定
  */
 public final class WebCTCCommands {
-
-    private static final Gson GSON = new Gson();
 
     private WebCTCCommands() {
     }
@@ -84,16 +79,6 @@ public final class WebCTCCommands {
             source.sendFailure(Component.literal("[WebCTC] Sorry! This command can only be executed by player."));
             return 0;
         }
-        var level = source.getServer().overworld();
-        WebCTCSavedData data = WebCTCSavedData.get(level);
-        JsonArray waypoints = JsonParser.parseString(data.get("waypoints")).getAsJsonArray();
-        //同 identifier は上書き (本家は map なので同キー上書き)
-        JsonArray next = new JsonArray();
-        for (var el : waypoints) {
-            if (!(el.isJsonObject() && identifier.equals(str(el.getAsJsonObject(), "identifier")))) {
-                next.add(el);
-            }
-        }
         JsonObject wp = new JsonObject();
         wp.addProperty("identifier", identifier);
         wp.addProperty("displayName", displayName);
@@ -102,36 +87,18 @@ public final class WebCTCCommands {
         pos.addProperty("y", player.getY());
         pos.addProperty("z", player.getZ());
         wp.add("pos", pos);
-        next.add(wp);
-        data.set("waypoints", GSON.toJson(next));
+        WayPointData.put(source.getServer(), identifier, wp);
         source.sendSuccess(() -> Component.literal("Waypoint created."), false);
         return 1;
     }
 
     private static int deleteWaypoint(CommandSourceStack source, String identifier) {
-        var level = source.getServer().overworld();
-        WebCTCSavedData data = WebCTCSavedData.get(level);
-        JsonArray waypoints = JsonParser.parseString(data.get("waypoints")).getAsJsonArray();
-        JsonArray next = new JsonArray();
-        boolean found = false;
-        for (var el : waypoints) {
-            if (el.isJsonObject() && identifier.equals(str(el.getAsJsonObject(), "identifier"))) {
-                found = true;
-            } else {
-                next.add(el);
-            }
-        }
-        if (found) {
-            data.set("waypoints", GSON.toJson(next));
+        if (WayPointData.remove(source.getServer(), identifier)) {
             source.sendSuccess(() -> Component.literal("Waypoint deleted."), false);
             return 1;
         }
         source.sendFailure(Component.literal("Waypoint not found."));
         return 0;
-    }
-
-    private static String str(JsonObject obj, String field) {
-        return obj.has(field) && obj.get(field).isJsonPrimitive() ? obj.get(field).getAsString() : "";
     }
 
     //------------------------------------------------------------ auth (本家 /webctc auth)

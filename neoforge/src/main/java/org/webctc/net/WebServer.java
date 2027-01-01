@@ -126,8 +126,8 @@ public final class WebServer {
                     headers.add(line.substring(0, colon).trim(), line.substring(colon + 1).trim());
                 }
                 URI uri = URI.create(parts[1]);
-                if ("websocket".equalsIgnoreCase(headers.getFirst("Upgrade"))) {
-                    this.upgrade(socket, in, out, uri, headers);
+                // 受けない WebSocket は普通の要求として答える (ログインしていなければ /login へ回す、など)
+                if ("websocket".equalsIgnoreCase(headers.getFirst("Upgrade")) && this.upgrade(socket, in, out, uri, headers)) {
                     return;
                 }
                 long length = headers.containsKey("Content-length") ? Long.parseLong(headers.getFirst("Content-length")) : 0;
@@ -176,15 +176,14 @@ public final class WebServer {
 
     // ---- WebSocket (RFC 6455) ----
 
-    private void upgrade(Socket socket, InputStream in, OutputStream out, URI uri, Headers headers) throws Exception {
+    /** 受けなければ false */
+    private boolean upgrade(Socket socket, InputStream in, OutputStream out, URI uri, Headers headers) throws Exception {
         String key = headers.getFirst("Sec-websocket-key");
         List<String> offered = headers.getOrDefault("Sec-websocket-protocol", List.of()).stream()
             .flatMap(value -> java.util.Arrays.stream(value.split(","))).map(String::trim).toList();
         Listener listener = key == null ? null : this.upgrader.accept(uri.getPath(), headers, offered);
         if (listener == null) {
-            out.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
-            out.flush();
-            return;
+            return false;
         }
         String accept = Base64.getEncoder().encodeToString(
             MessageDigest.getInstance("SHA-1").digest((key + WEBSOCKET_GUID).getBytes(StandardCharsets.ISO_8859_1)));
@@ -202,7 +201,7 @@ public final class WebServer {
             while (true) {
                 int first = in.read(), second = in.read();
                 if (second < 0) {
-                    return;
+                    return true;
                 }
                 long length = second & 127;
                 if (length == 126) {
@@ -214,12 +213,12 @@ public final class WebServer {
                     }
                 }
                 if (length < 0 || message.size() + length > MAX_BODY) {
-                    return;
+                    return true;
                 }
                 byte[] mask = (second & 128) != 0 ? in.readNBytes(4) : new byte[4];
                 byte[] payload = in.readNBytes((int) length);
                 if (payload.length != length) {
-                    return;
+                    return true;
                 }
                 for (int i = 0; i < payload.length; i++) {
                     payload[i] ^= mask[i & 3];
@@ -227,7 +226,7 @@ public final class WebServer {
                 int opcode = first & 15;
                 if (opcode == 8) {
                     connection.frame(8, payload.length >= 2 ? java.util.Arrays.copyOf(payload, 2) : new byte[0]);
-                    return;
+                    return true;
                 } else if (opcode == 9) {
                     connection.frame(10, payload);
                 } else if (opcode <= 2) {

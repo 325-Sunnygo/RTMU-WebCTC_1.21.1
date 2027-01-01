@@ -15,7 +15,7 @@ import java.security.GeneralSecurityException;
  * 本家 AuthRouter の移植。本家と同じく、閲覧用の GET API と地図は誰でも見られ、
  * /p/ 以下のページと、データを変更する API はログインが要る。
  */
-final class AuthRouter {
+public final class AuthRouter {
 
     private static final String SESSION_COOKIE = "WEBCTC_SESSION";
     private static final String CHALLENGE_COOKIE = "WEBCTC_CHALLENGE";
@@ -28,19 +28,11 @@ final class AuthRouter {
     static boolean reject(HttpExchange exchange, String path) throws IOException {
         String method = HttpUtil.method(exchange);
         boolean read = method.equals("GET") || method.equals("HEAD");
-        if (path.equals("/api") || path.startsWith("/api/")) {
-            if (read && !path.endsWith("/notch") && !path.endsWith("/state") || path.equals("/api/railgroups/state")) {
-                return false;
-            }
-            if (exchange.getRequestHeaders().containsKey("Origin") && origin(exchange) == null) {
-                HttpUtil.send(exchange, HttpUtil.Reply.error(403, "origin forbidden"));
-                return true;
-            }
-            if (sessionOf(exchange) == null) {
-                HttpUtil.send(exchange, HttpUtil.Reply.error(401, "login required"));
-                return true;
-            }
-            return false;
+        // 旧 API の書き込み。よそのページからは受けない。ログインが要るかは LegacyApi が見る
+        if ((path.equals("/api") || path.startsWith("/api/")) && !read
+            && exchange.getRequestHeaders().containsKey("Origin") && origin(exchange) == null) {
+            HttpUtil.send(exchange, HttpUtil.Reply.error(403, "origin forbidden"));
+            return true;
         }
         if ((path.equals("/p") || path.startsWith("/p/")) && sessionOf(exchange) == null) {
             redirect(exchange, "/login");

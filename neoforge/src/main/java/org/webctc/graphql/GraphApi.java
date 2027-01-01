@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.server.MinecraftServer;
 import org.webctc.PlayerSessionManager;
-import org.webctc.WebCTCSavedData;
+import org.webctc.WayPointData;
 import org.webctc.railgroup.RailGroupData;
 import org.webctc.railgroup.RailGroupData.RailGroup;
 import org.webctc.railgroup.RailGroupData.RailGroupFolder;
@@ -39,7 +39,7 @@ final class GraphApi {
                 yield group == null ? null : Json.plain(group);
             }
             case "railGroupFolders" -> RailGroupData.folderList.stream().map(Json::plain).toList();
-            case "waypoints" -> waypoints(server).stream().map(GraphApi::waypoint).toList();
+            case "waypoints" -> WayPointData.all(server).stream().map(GraphApi::waypoint).toList();
             case "teCons" -> TeConData.teConList.values().stream().map(GraphApi::teCon).toList();
             case "teCon" -> {
                 JsonObject teCon = TeConData.teConList.get(Json.text(args.get("id")));
@@ -124,16 +124,11 @@ final class GraphApi {
                 stored.addProperty("displayName", Json.text(input.get("displayName")));
                 stored.add("pos", Json.tree(input.get("pos")));
                 stored.add("range", Json.tree(input.get("range")));
-                List<JsonObject> all = waypoints(server);
-                all.removeIf(waypoint -> id.equals(identifier(waypoint)));
-                all.add(stored);
-                storeWaypoints(server, all);
+                WayPointData.put(server, id, stored);
                 return waypoint(stored);
             }
             case "deleteWaypoint": {
-                List<JsonObject> all = waypoints(server);
-                all.removeIf(waypoint -> id.equals(identifier(waypoint)));
-                storeWaypoints(server, all);
+                WayPointData.remove(server, id);
                 return true;
             }
             case "createTeCon": {
@@ -176,28 +171,6 @@ final class GraphApi {
         return value;
     }
 
-    // ---- ウェイポイント。保存は {identifier, displayName, pos, range} ----
-
-    private static List<JsonObject> waypoints(MinecraftServer server) {
-        List<JsonObject> out = new ArrayList<>();
-        for (JsonElement element : JsonParser.parseString(WebCTCSavedData.get(server.overworld()).get("waypoints")).getAsJsonArray()) {
-            if (element.isJsonObject()) {
-                out.add(element.getAsJsonObject());
-            }
-        }
-        return out;
-    }
-
-    private static void storeWaypoints(MinecraftServer server, List<JsonObject> waypoints) {
-        JsonArray array = new JsonArray();
-        waypoints.forEach(array::add);
-        WebCTCSavedData.get(server.overworld()).set("waypoints", array.toString());
-    }
-
-    private static String identifier(JsonObject waypoint) {
-        return waypoint.has("identifier") ? waypoint.get("identifier").getAsString() : "";
-    }
-
     private static Map<String, Object> waypoint(JsonObject stored) {
         Object pos = Json.plain(stored.get("pos"));
         Map<String, Object> range = Json.object(Json.plain(stored.get("range")));
@@ -205,7 +178,7 @@ final class GraphApi {
             // 範囲を決めていなければ半径 100 の円 (本家)
             range = Json.map("kind", "CIRCLE", "center", pos, "radius", 100.0D, "start", null, "end", null);
         }
-        return Json.map("identifyName", identifier(stored),
+        return Json.map("identifyName", WayPointData.identifier(stored),
             "displayName", stored.has("displayName") ? stored.get("displayName").getAsString() : "", "pos", pos, "range", range);
     }
 
