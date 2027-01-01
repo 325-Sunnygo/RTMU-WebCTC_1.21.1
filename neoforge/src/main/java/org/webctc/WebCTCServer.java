@@ -1,7 +1,6 @@
 package org.webctc;
 
 import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
 import jp.ngt.rtm.entity.train.EntityTrainBase;
 import jp.ngt.rtm.rail.TileEntityLargeRailCore;
 import jp.ngt.rtm.rail.util.RailMap;
@@ -13,13 +12,10 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -31,12 +27,10 @@ import java.util.stream.Collectors;
  */
 public final class WebCTCServer {
     /** 同時に処理する要求数。ポーリングの多いブラウザが増えてもサーバーを圧迫しない。 */
-    private static final int HTTP_THREADS = 4;
     /** レール線形は変化が少なく応答が大きいので、この tick 数の間は使い回す。 */
     private static final int RAILS_REFRESH_TICKS = 20;
 
-    private static HttpServer httpServer;
-    private static ExecutorService httpThreads;
+    private static org.webctc.net.WebServer webServer;
     private static final Map<String, Snapshot> SNAPSHOTS = new HashMap<>();
 
     private record Snapshot(int tick, String json) {}
@@ -61,15 +55,7 @@ public final class WebCTCServer {
         stop();
         try {
             int port = WebCTCConfig.getPortNumber();
-            httpServer = HttpServer.create(new InetSocketAddress(port), 0);
-            httpServer.createContext("/", WebCTCServer::handle);
-            httpThreads = Executors.newFixedThreadPool(HTTP_THREADS, r -> {
-                Thread thread = new Thread(r, "WebCTC");
-                thread.setDaemon(true);
-                return thread;
-            });
-            httpServer.setExecutor(httpThreads);
-            httpServer.start();
+            webServer = new org.webctc.net.WebServer(port, WebCTCServer::handle, WebCTCServer::upgrade);
             WebCTCCore.LOGGER.info("WebCTC server started on http://127.0.0.1:{}/ (access: {})",
                     port, WebCTCConfig.origin());
         } catch (IOException e) {
@@ -83,16 +69,20 @@ public final class WebCTCServer {
     }
 
     private static void stop() {
-        if (httpServer != null) {
-            httpServer.stop(0);
-            httpServer = null;
-        }
-        if (httpThreads != null) {
-            httpThreads.shutdownNow();
-            httpThreads = null;
+        if (webServer != null) {
+            webServer.stop();
+            webServer = null;
         }
         SNAPSHOTS.clear();
         PlayerSessionManager.clear();
+    }
+
+    /** WebSocket へ切り替える要求。受けないなら null */
+    private static org.webctc.net.WebServer.Listener upgrade(String path, com.sun.net.httpserver.Headers headers, List<String> protocols) {
+        if (minecraftServer != null && org.webctc.graphql.GraphEndpoint.PATH.equals(path)) {
+            return org.webctc.graphql.GraphEndpoint.socket(headers, protocols, minecraftServer, AuthRouter.session(headers));
+        }
+        return null;
     }
 
     private static void handle(HttpExchange exchange) throws IOException {
@@ -100,7 +90,9 @@ public final class WebCTCServer {
         if (AuthRouter.reject(exchange, path)) {
             return;
         }
-        if ("/api/trains".equals(path)) {
+        if (org.webctc.graphql.GraphEndpoint.PATH.equals(path)) {
+            org.webctc.graphql.GraphEndpoint.post(exchange, minecraftServer, AuthRouter.session(exchange.getRequestHeaders()));
+        } else if ("/api/trains".equals(path)) {
             HttpUtil.send(exchange, HttpUtil.onServer(minecraftServer, () -> snapshot("trains", 1, WebCTCServer::trainsJson)));
         } else if (path.startsWith("/api/trains/") && path.endsWith("/notch")) {
             setTrainNotch(exchange, path);
@@ -120,6 +112,10 @@ public final class WebCTCServer {
             org.webctc.railgroup.RailGroupRouter.handle(exchange, path, minecraftServer);
         } else if (path.startsWith("/api/tecons")) {
             org.webctc.tecon.TeConRouter.handle(exchange, path, minecraftServer);
+        } else if ("/api/openapi.json".equals(path)) {
+            sendStatic(exchange, "/openapi.json");
+        } else if ("/api/swagger".equals(path)) {
+            sendStatic(exchange, "/swagger/index.html");
         } else if (path.startsWith("/api")) {
             send(exchange, 404, "application/json", "{\"error\":\"not found\"}");
         } else if (path.startsWith("/auth/")) {
@@ -422,17 +418,6 @@ public final class WebCTCServer {
         if (safePath.contains("..")) {
             send(exchange, 400, "text/plain; charset=utf-8", "bad path");
             return;
-        }
-        //本家 SPA のページルーティング: railgroup 管理と運行盤は専用ページ
-        String normalized = safePath.replaceAll("/+$", "");
-        if (normalized.equals("/p/railgroup") || normalized.equals("/p/railgroups")) {
-            safePath = "/railgroup.html";
-        } else if (normalized.equals("/p/tecons") || normalized.startsWith("/p/tecons/")) {
-            safePath = "/tecon.html";
-        } else if (normalized.equals("/p/account")) {
-            safePath = "/account.html";
-        } else if (normalized.equals("/login")) {
-            safePath = "/login.html";
         }
         String resourcePath = "/assets/webctc/html" + safePath;
         try (InputStream input = WebCTCServer.class.getResourceAsStream(resourcePath)) {

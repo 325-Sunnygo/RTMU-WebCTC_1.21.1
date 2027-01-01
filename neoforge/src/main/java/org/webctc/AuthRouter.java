@@ -204,11 +204,20 @@ final class AuthRouter {
     }
 
     private static PlayerSessionManager.PlayerData sessionOf(HttpExchange exchange) {
-        return PlayerSessionManager.getSession(cookie(exchange, SESSION_COOKIE));
+        return session(exchange.getRequestHeaders());
+    }
+
+    /** ログインしている人。していなければ null */
+    public static PlayerSessionManager.PlayerData session(com.sun.net.httpserver.Headers requestHeaders) {
+        return PlayerSessionManager.getSession(cookie(requestHeaders, SESSION_COOKIE));
     }
 
     private static String cookie(HttpExchange exchange, String name) {
-        var headers = exchange.getRequestHeaders().get("Cookie");
+        return cookie(exchange.getRequestHeaders(), name);
+    }
+
+    private static String cookie(com.sun.net.httpserver.Headers requestHeaders, String name) {
+        var headers = requestHeaders.get("Cookie");
         if (headers == null) {
             return null;
         }

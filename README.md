@@ -101,6 +101,9 @@ With Java 21, place this add-on in RTMU's `addons/webctc/` directory and run `./
 - WebCTC : Kaiz_JP, masa0300
 - 1.21.1への移植 / Port to 1.21.1 : [325-Sunnygo](https://github.com/325-Sunnygo)
 
+画面 (ブラウザで開く部分) は、本家 WebCTC v1.2.1 の物を作者の許可を得てそのまま同梱しています。サーバー側は本家と同じ GraphQL API で作り直しています。<br>
+The web frontend is the original WebCTC v1.2.1 build, bundled as-is with the authors' permission. The server side is rebuilt to serve the same GraphQL API.
+
 ## License
 
 原作のライセンスと著作者表示を引き継いでいます。<br>

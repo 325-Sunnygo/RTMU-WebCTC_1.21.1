@@ -1,0 +1,859 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "WebCTC API",
+    "version": "1.1.1"
+  },
+  "paths": {
+    "/api": {
+      "get": {
+        "summary": "List API entry points",
+        "tags": ["Api"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "string"}}}
+          }
+        }
+      }
+    },
+    "/api/formations": {
+      "get": {
+        "summary": "List formations",
+        "tags": ["Formations"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/FormationData"}}}}
+          }
+        }
+      }
+    },
+    "/api/formations/{FormationID}": {
+      "get": {
+        "summary": "Get a formation",
+        "tags": ["Formations"],
+        "parameters": [
+          {
+            "name": "FormationID",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FormationData"}}}
+          }
+        }
+      }
+    },
+    "/api/formations/{FormationID}/trains": {
+      "get": {
+        "summary": "List trains in a formation",
+        "tags": ["Formations"],
+        "parameters": [
+          {
+            "name": "FormationID",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/TrainData"}}}}
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "summary": "Get the generated OpenAPI document",
+        "tags": ["Api"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/railgroups": {
+      "get": {
+        "summary": "List rail groups",
+        "tags": ["RailGroup"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/RailGroup"}}}}
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a rail group",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RailGroup"}}}
+          }
+        }
+      }
+    },
+    "/api/railgroups/folders": {
+      "get": {
+        "summary": "List rail group folders",
+        "tags": ["RailGroup"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/RailGroupFolder"}}}}
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a rail group folder",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RailGroupFolder"}}}
+          }
+        }
+      }
+    },
+    "/api/railgroups/folders/{Folder}": {
+      "delete": {
+        "summary": "Delete a rail group folder",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "Folder",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {}
+          }
+        }
+      },
+      "put": {
+        "summary": "Update a rail group folder",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "Folder",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RailGroupFolder"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RailGroupFolder"}}}
+          }
+        }
+      }
+    },
+    "/api/railgroups/state/ws": {
+      "get": {
+        "summary": "Subscribe to rail group state",
+        "tags": ["RailGroup"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/railgroups/ws/block": {
+      "get": {
+        "summary": "Start block position selection",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/railgroups/ws/signal": {
+      "get": {
+        "summary": "Start signal position selection",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/railgroups/{RailGroup}": {
+      "delete": {
+        "summary": "Delete a rail group",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "RailGroup",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {}
+          }
+        }
+      },
+      "get": {
+        "summary": "Get a rail group",
+        "tags": ["RailGroup"],
+        "parameters": [
+          {
+            "name": "RailGroup",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RailGroup"}}}
+          }
+        }
+      },
+      "put": {
+        "summary": "Update a rail group",
+        "tags": ["RailGroup"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "RailGroup",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RailGroup"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RailGroup"}}}
+          }
+        }
+      }
+    },
+    "/api/rails": {
+      "get": {
+        "summary": "List cached rails",
+        "tags": ["Rail"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/LargeRailData"}}}}
+          }
+        }
+      }
+    },
+    "/api/rails/rail": {
+      "get": {
+        "summary": "Get a rail by block position",
+        "tags": ["Rail"],
+        "parameters": [
+          {
+            "name": "x",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "y",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "z",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LargeRailData"}}}
+          }
+        }
+      }
+    },
+    "/api/rails/ws": {
+      "get": {
+        "summary": "Subscribe to rail updates",
+        "tags": ["Rail"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/signals": {
+      "get": {
+        "summary": "List cached signals",
+        "tags": ["Signal"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/SignalData"}}}}
+          }
+        }
+      }
+    },
+    "/api/signals/signal": {
+      "get": {
+        "summary": "Get a signal by block position",
+        "tags": ["Signal"],
+        "parameters": [
+          {
+            "name": "x",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "y",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "z",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignalData"}}}
+          }
+        }
+      }
+    },
+    "/api/signals/state/ws": {
+      "get": {
+        "summary": "Subscribe to signal state",
+        "tags": ["Signal"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/signals/{SignalPos}": {
+      "get": {
+        "summary": "Get a signal by serialized position",
+        "tags": ["Signal"],
+        "parameters": [
+          {
+            "name": "SignalPos",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SignalData"}}}
+          }
+        }
+      }
+    },
+    "/api/swagger": {
+      "get": {
+        "summary": "Open Swagger UI",
+        "tags": ["Api"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/api/tecons": {
+      "get": {
+        "summary": "List TeCon entries",
+        "tags": ["TeCon"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/TeCon"}}}}
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a TeCon entry",
+        "tags": ["TeCon"],
+        "security": [{"cookieAuth": []}],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeCon"}}}
+          }
+        }
+      }
+    },
+    "/api/tecons/{TeCon}": {
+      "delete": {
+        "summary": "Delete a TeCon entry",
+        "tags": ["TeCon"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "TeCon",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {}
+          }
+        }
+      },
+      "get": {
+        "summary": "Get a TeCon entry",
+        "tags": ["TeCon"],
+        "parameters": [
+          {
+            "name": "TeCon",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeCon"}}}
+          }
+        }
+      },
+      "put": {
+        "summary": "Update a TeCon entry",
+        "tags": ["TeCon"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "TeCon",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TeCon"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {}
+          }
+        }
+      }
+    },
+    "/api/tecons/{TeCon}/operate": {
+      "post": {
+        "summary": "Operate a TeCon entry",
+        "tags": ["TeCon"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "TeCon",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TeConOperateRequest"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeConOperateResponse"}}}
+          }
+        }
+      }
+    },
+    "/api/tecons/{TeCon}/runtime": {
+      "get": {
+        "summary": "Get TeCon runtime state",
+        "tags": ["TeCon"],
+        "parameters": [
+          {
+            "name": "TeCon",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TeConRuntimeState"}}}
+          }
+        }
+      }
+    },
+    "/api/trains": {
+      "get": {
+        "summary": "List trains",
+        "tags": ["Trains"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/TrainData"}}}}
+          }
+        }
+      }
+    },
+    "/api/trains/{EntityId}": {
+      "get": {
+        "summary": "Get a train",
+        "tags": ["Trains"],
+        "parameters": [
+          {
+            "name": "EntityId",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TrainData"}}}
+          }
+        }
+      }
+    },
+    "/api/waypoints": {
+      "get": {
+        "summary": "List waypoints",
+        "tags": ["WayPoint"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/WayPoint"}}}}
+          }
+        }
+      }
+    },
+    "/api/waypoints/{id}": {
+      "patch": {
+        "summary": "Update a waypoint",
+        "tags": ["WayPoint"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/WayPoint"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WayPoint"}}}
+          }
+        }
+      }
+    },
+    "/api/waypoints/{id}/delete": {
+      "delete": {
+        "summary": "Delete a waypoint",
+        "tags": ["WayPoint"],
+        "security": [{"cookieAuth": []}],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {}
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {"type": "apiKey", "in": "cookie", "name": "user-session"}
+    },
+    "schemas": {
+      "CustomButtonData": {
+        "type": "object",
+        "required": ["value", "text"],
+        "properties": {
+          "value": {"type": "integer", "format": "int32"},
+          "text": {"type": "string", "nullable": true}
+        }
+      },
+      "FormationData": {
+        "type": "object",
+        "required": ["id", "entities", "controlCar", "driver", "direction", "speed", "currentRailMap"],
+        "properties": {
+          "id": {"type": "integer", "format": "int64"},
+          "entities": {"type": "array", "items": {"$ref": "#/components/schemas/FormationEntityData"}},
+          "controlCar": {"$ref": "#/components/schemas/TrainData", "nullable": true},
+          "driver": {"type": "string"},
+          "direction": {"type": "integer", "format": "int32"},
+          "speed": {"type": "number", "format": "float"},
+          "currentRailMap": {"$ref": "#/components/schemas/PosInt", "nullable": true}
+        }
+      },
+      "FormationEntityData": {
+        "type": "object",
+        "required": ["train", "entryId", "dir"],
+        "properties": {
+          "train": {"type": "integer", "format": "int32"},
+          "entryId": {"type": "integer", "format": "int32"},
+          "dir": {"type": "integer", "format": "int32"}
+        }
+      },
+      "LargeRailData": {
+        "type": "object",
+        "required": ["pos", "railMaps"],
+        "properties": {
+          "pos": {"$ref": "#/components/schemas/PosInt"},
+          "isTrainOnRail": {"type": "boolean"},
+          "railMaps": {"type": "array", "items": {"type": "object"}},
+          "turning": {"type": "boolean"}
+        }
+      },
+      "PosDouble": {
+        "type": "object",
+        "required": ["x", "y", "z"],
+        "properties": {
+          "x": {"type": "number", "format": "double"},
+          "y": {"type": "number", "format": "double"},
+          "z": {"type": "number", "format": "double"}
+        }
+      },
+      "PosInt": {
+        "type": "object",
+        "required": ["x", "y", "z"],
+        "properties": {
+          "x": {"type": "integer", "format": "int32"},
+          "y": {"type": "integer", "format": "int32"},
+          "z": {"type": "integer", "format": "int32"}
+        }
+      },
+      "PosIntWithKey": {
+        "type": "object",
+        "required": ["x", "y", "z"],
+        "properties": {
+          "x": {"type": "integer", "format": "int32"},
+          "y": {"type": "integer", "format": "int32"},
+          "z": {"type": "integer", "format": "int32"},
+          "key": {"type": "string"}
+        }
+      },
+      "RailGroup": {
+        "type": "object",
+        "properties": {
+          "uuid": {"type": "string", "format": "uuid"},
+          "name": {"type": "string"},
+          "railPosList": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/PosInt"}},
+          "rsPosList": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/PosIntWithKey"}},
+          "nextRailGroupList": {"type": "array", "uniqueItems": true, "items": {"type": "string", "format": "uuid"}},
+          "displayPosList": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/PosInt"}},
+          "switchSettings": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/SwitchSetting"}},
+          "signalLevel": {"type": "integer", "format": "int32"},
+          "folderUuid": {"type": "string", "format": "uuid", "nullable": true}
+        }
+      },
+      "RailGroupFolder": {
+        "type": "object",
+        "properties": {
+          "uuid": {"type": "string", "format": "uuid"},
+          "name": {"type": "string"},
+          "parentUuid": {"type": "string", "format": "uuid", "nullable": true}
+        }
+      },
+      "SettingEntry": {
+        "type": "object",
+        "properties": {
+          "key": {"type": "string"},
+          "value": {"type": "boolean"}
+        }
+      },
+      "SignalData": {
+        "type": "object",
+        "required": ["pos", "rotation", "signalLevel", "blockDirection", "modelName"],
+        "properties": {
+          "pos": {"$ref": "#/components/schemas/PosInt"},
+          "rotation": {"type": "number", "format": "float"},
+          "signalLevel": {"type": "integer", "format": "int32"},
+          "blockDirection": {"type": "integer", "format": "int32"},
+          "modelName": {"type": "string"}
+        }
+      },
+      "SwitchSetting": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "switchRsPos": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/PosInt"}},
+          "settingMap": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/components/schemas/SettingEntry"}}
+        }
+      },
+      "TeCon": {
+        "type": "object",
+        "properties": {
+          "uuid": {"type": "string", "format": "uuid"},
+          "name": {"type": "string"},
+          "parts": {"type": "array", "items": {"type": "object"}}
+        }
+      },
+      "TeConLeverRuntimeState": {
+        "type": "object",
+        "required": ["leverId"],
+        "properties": {
+          "leverId": {"type": "string"},
+          "activeSide": {"$ref": "#/components/schemas/TeConLeverSide", "nullable": true},
+          "routeId": {"type": "string", "nullable": true},
+          "actionName": {"type": "string"},
+          "cancelable": {"type": "boolean"}
+        }
+      },
+      "TeConLeverSide": {
+        "type": "string",
+        "enum": ["L", "R"]
+      },
+      "TeConOperateActionType": {
+        "type": "string",
+        "enum": ["REQUEST", "RETURN"]
+      },
+      "TeConOperateRequest": {
+        "type": "object",
+        "required": ["leverId", "side", "actionType"],
+        "properties": {
+          "leverId": {"type": "string"},
+          "side": {"$ref": "#/components/schemas/TeConLeverSide"},
+          "routeId": {"type": "string", "nullable": true},
+          "actionType": {"$ref": "#/components/schemas/TeConOperateActionType"}
+        }
+      },
+      "TeConOperateResponse": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "message": {"type": "string"},
+          "runtimeState": {"$ref": "#/components/schemas/TeConRuntimeState"}
+        }
+      },
+      "TeConRuntimeState": {
+        "type": "object",
+        "properties": {
+          "leverStates": {"type": "array", "items": {"$ref": "#/components/schemas/TeConLeverRuntimeState"}}
+        }
+      },
+      "TrainData": {
+        "type": "object",
+        "required": ["formation", "id", "speed", "notch", "modelName", "isControlCar", "signal", "driver", "passengers", "pos", "trainStateData", "name", "customButton", "dataMap"],
+        "properties": {
+          "formation": {"type": "integer", "format": "int64", "nullable": true},
+          "id": {"type": "integer", "format": "int32"},
+          "speed": {"type": "number", "format": "float"},
+          "notch": {"type": "integer", "format": "int32"},
+          "modelName": {"type": "string"},
+          "isControlCar": {"type": "boolean"},
+          "signal": {"type": "integer", "format": "int32"},
+          "driver": {"type": "string"},
+          "passengers": {"type": "array", "items": {"type": "string", "nullable": true}},
+          "pos": {"$ref": "#/components/schemas/PosDouble"},
+          "trainStateData": {"type": "string", "format": "byte"},
+          "name": {"type": "string"},
+          "customButton": {"type": "array", "items": {"$ref": "#/components/schemas/CustomButtonData"}},
+          "dataMap": {"type": "object", "additionalProperties": {"type": "string"}}
+        }
+      },
+      "WayPoint": {
+        "type": "object",
+        "required": ["identifyName"],
+        "properties": {
+          "identifyName": {"type": "string"},
+          "displayName": {"type": "string"},
+          "pos": {"$ref": "#/components/schemas/PosDouble"},
+          "range": {"type": "object"}
+        }
+      }
+    }
+  }
+}

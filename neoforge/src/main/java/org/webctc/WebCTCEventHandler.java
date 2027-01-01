@@ -30,17 +30,40 @@ public final class WebCTCEventHandler {
         RailGroupData.onServerStarted(event.getServer());
         TeConData.onServerStarted(event.getServer());
         TeConRuntimeManager.setServer(event.getServer());
+        org.webctc.graphql.Positions.setServer(event.getServer());
+        org.webctc.graphql.WorldStates.initialize(event.getServer());
     }
 
     public static void onServerStopping(ServerStoppingEvent event) {
         RailGroupData.onServerStopping();
         TeConData.onServerStopping();
         TeConRuntimeManager.setServer(null);
+        org.webctc.graphql.WorldStates.close();
+        org.webctc.graphql.Positions.setServer(null);
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
         RailGroupData.tick();
         TeConRuntimeManager.tick();
+        org.webctc.graphql.WorldStates.tick(event.getServer());
+    }
+
+    /** 位置を送る道具でブロックを右クリックした (本家 onPlayerInteract) */
+    public static void onRightClickBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) {
+            return;
+        }
+        var tool = org.webctc.graphql.Positions.Tool.of(player.getMainHandItem());
+        if (tool == null) {
+            return;
+        }
+        var pos = event.getPos();
+        // 信号機用の道具は信号機だけ
+        if (tool == org.webctc.graphql.Positions.Tool.SIGNAL
+            && !(player.level().getBlockEntity(pos) instanceof com.portofino.realtrainmodunofficial.blockentity.InstalledObjectBlockEntity signal && signal.isSignal())) {
+            return;
+        }
+        org.webctc.graphql.Positions.clicked(player, tool, new org.webctc.graphql.WorldStates.Pos(pos.getX(), pos.getY(), pos.getZ()));
     }
 
     public static void onBreakBlock(BlockEvent.BreakEvent event) {

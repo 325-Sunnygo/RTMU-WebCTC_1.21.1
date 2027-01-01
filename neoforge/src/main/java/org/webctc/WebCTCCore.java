@@ -43,6 +43,8 @@ public class WebCTCCore {
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, WebCTCEventHandler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, WebCTCEventHandler::onServerTick);
         NeoForge.EVENT_BUS.addListener(BlockEvent.BreakEvent.class, WebCTCEventHandler::onBreakBlock);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class,
+                WebCTCEventHandler::onRightClickBlock);
         //本家 CommandWebCTC / CommandRailGroup
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, WebCTCCommands::onRegisterCommands);
         LOGGER.info("RTMU-WebCTC loaded (original WebCTC by Kaiz_JP, masa0300)");
