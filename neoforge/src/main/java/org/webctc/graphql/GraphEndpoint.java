@@ -82,11 +82,12 @@ public final class GraphEndpoint {
             return server.submit(() -> {
                 Map<String, Object> data = new LinkedHashMap<>();
                 boolean mutation = request.operation.kind().equals("mutation");
+                String root = mutation ? "Mutation" : "Query";
                 for (GraphQL.Field field : request.document.rootFields(request.operation)) {
                     Map<String, Object> args = request.document.arguments(field, request.operation, request.variables);
-                    Object value = field.name().equals("__typename") ? (mutation ? "Mutation" : "Query")
+                    Object value = field.name().equals("__typename") ? root
                         : mutation ? GraphApi.mutation(field.name(), args, session, editor, server) : GraphApi.query(field.name(), args, server);
-                    data.put(field.key(), request.document.select(value, field.selections()));
+                    data.put(field.key(), request.document.select(value, field.selections(), Schema.type(root, field.name())));
                 }
                 return Json.map("data", data);
             }).join();
@@ -234,7 +235,7 @@ public final class GraphEndpoint {
                 GraphQL.Field field = fields.get(0);
                 Map<String, Object> args = request.document.arguments(field, request.operation, request.variables);
                 Consumer<Object> emit = value -> {
-                    Map<String, Object> data = Json.map(field.key(), request.document.select(value, field.selections()));
+                    Map<String, Object> data = Json.map(field.key(), request.document.select(value, field.selections(), Schema.type("Subscription", field.name())));
                     if (!send(connection, "next", id, Json.tree(Json.map("data", data)))) {
                         Runnable cancel = this.operations.remove(id);
                         if (cancel != null) {

@@ -75,11 +75,12 @@ public final class AuthRouter {
     private static void profile(HttpExchange exchange) throws IOException {
         PlayerSessionManager.PlayerData data = sessionOf(exchange);
         if (data == null) {
-            HttpUtil.send(exchange, HttpUtil.Reply.error(401, "login required"));
+            redirect(exchange, "/login"); // 本家: ログインしていなければ /login へ
             return;
         }
+        // 本家の PlayerPrincipal(name, uuid)
         JsonObject json = new JsonObject();
-        json.addProperty("id", data.name());
+        json.addProperty("name", data.name());
         json.addProperty("uuid", data.uuid().toString());
         HttpUtil.send(exchange, HttpUtil.Reply.ok(json.toString()));
     }
@@ -99,7 +100,7 @@ public final class AuthRouter {
         PlayerSessionManager.PlayerData player = sessionOf(exchange);
         boolean registration = path.endsWith("/challenge") || path.endsWith("/register");
         if (registration && player == null) {
-            HttpUtil.send(exchange, HttpUtil.Reply.error(401, "login required"));
+            redirect(exchange, "/login");
             return;
         }
         if (path.endsWith("challenge")) {

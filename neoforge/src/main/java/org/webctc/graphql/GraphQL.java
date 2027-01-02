@@ -86,12 +86,12 @@ public final class GraphQL {
             };
         }
 
-        /** value から selections の欄だけを取り出す */
-        public Object select(Object value, List<Object> selections) {
+        /** value から selections の欄だけを取り出す。type: value の型 */
+        public Object select(Object value, List<Object> selections, String type) {
             if (value instanceof List<?> list) {
                 List<Object> out = new ArrayList<>(list.size());
                 for (Object item : list) {
-                    out.add(this.select(item, selections));
+                    out.add(this.select(item, selections, type));
                 }
                 return out;
             }
@@ -99,24 +99,24 @@ public final class GraphQL {
                 return value;
             }
             Map<String, Object> out = new LinkedHashMap<>();
-            this.selectInto(map, selections, out);
+            this.selectInto(map, selections, type, out);
             return out;
         }
 
-        private void selectInto(Map<?, ?> map, List<Object> selections, Map<String, Object> out) {
+        private void selectInto(Map<?, ?> map, List<Object> selections, String type, Map<String, Object> out) {
             for (Object selection : selections) {
                 switch (selection) {
                     case Field field -> {
-                        Object child = map.get(field.name);
+                        Object child = field.name.equals("__typename") ? type : map.get(field.name);
                         if (child instanceof Function<?, ?> lazy) {
                             @SuppressWarnings("unchecked")
                             Function<Map<String, Object>, Object> call = (Function<Map<String, Object>, Object>) lazy;
                             child = call.apply(field.arguments);
                         }
-                        out.put(field.key, this.select(child, field.selections));
+                        out.put(field.key, this.select(child, field.selections, Schema.type(type, field.name)));
                     }
-                    case Spread spread -> this.selectInto(map, this.fragment(spread.fragment), out);
-                    case Inline inline -> this.selectInto(map, inline.selections, out);
+                    case Spread spread -> this.selectInto(map, this.fragment(spread.fragment), type, out);
+                    case Inline inline -> this.selectInto(map, inline.selections, type, out);
                     default -> throw new IllegalStateException();
                 }
             }
