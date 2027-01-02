@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/WebCTC/WebCTC"
 
 [[mods]]
 modId="webctc"
-version="1.21.1-1.1.1"
+version="1.21.1-1.1.2"
 displayName="RTMU-WebCTC_1.21.1"
 # 本家 WebCTC (1.7.10) の開発者をそのまま継承
 authors="Kaiz_JP, masa0300"
@@ -29,6 +29,6 @@ description='''No more need to build a complicated circuit and IC. Let's make CT
 [[dependencies.webctc]]
     modId="realtrainmodunofficial"
     type="required"
-    versionRange="[1.0,)"
+    versionRange="[1.1.2,)"
     ordering="AFTER"
     side="BOTH"
